@@ -2,9 +2,9 @@
 // proprietary MQL/Pine sources never enter the public web root or public Git tree.
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4';
 import { release } from './release.ts';
-const ORIGIN='https://vice4x.netlify.app';
+const siteOrigins = new Set(['https://dashboard.vicecapital.org', 'https://vice4x.netlify.app']);
 const headers=(origin:string)=>({'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Vary':'Origin',
- ...(origin===ORIGIN?{'Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Expose-Headers':'Content-Disposition, X-Content-SHA256'}:{})});
+ ...(siteOrigins.has(origin)?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Expose-Headers':'Content-Disposition, X-Content-SHA256'}:{})});
 export async function authorizeSource(client:any){
  const user=await client.auth.getUser();if(user.error||!user.data?.user)return {status:401,error:'Sign in required'};
  const access=await client.rpc('vice_member_access_status');if(access.error)return {status:503,error:'Membership verification unavailable'};
@@ -17,7 +17,7 @@ export async function authorizeSource(client:any){
 Deno.serve(async(req:Request)=>{
  const origin=req.headers.get('origin')||'',h=headers(origin);
  const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...h,'Content-Type':'application/json'}});
- if(origin&&origin!==ORIGIN)return json({error:'Origin not allowed'},403);
+ if(origin&&!siteOrigins.has(origin))return json({error:'Origin not allowed'},403);
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:h});
  if(req.method!=='POST')return json({error:'POST required'},405);
  if(Number(req.headers.get('content-length')||0)>4096)return json({error:'Request too large'},413);

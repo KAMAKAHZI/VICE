@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-const json=(statusCode,obj)=>({statusCode,headers:{'content-type':'application/json','cache-control':'no-store','access-control-allow-origin':'https://vice4x.netlify.app','vary':'origin'},body:JSON.stringify(obj)});
+const json=(statusCode,obj)=>({statusCode,headers:{'content-type':'application/json','cache-control':'no-store'},body:JSON.stringify(obj)});
 export async function handler(event){
   if(event.httpMethod!=='GET')return json(405,{error:'Method not allowed'});
   const header=event.headers.authorization||event.headers.Authorization||'';
