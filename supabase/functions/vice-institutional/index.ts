@@ -1,15 +1,17 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.49.4';
 import './core.js';
 const core=(globalThis as any).ViceInstitutionalCore;
-const origin='https://vice4x.netlify.app';
+const siteOrigins = new Set(['https://dashboard.vicecapital.org', 'https://vice4x.netlify.app']);
 async function remote(url:string,options:any){
  const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
  try{const r=await fetch(url,{...options,signal:c.signal});if(!r.ok)throw Error(r.status===429?'Provider rate limit; retry later':'Provider request failed (HTTP '+r.status+')');return await r.json();}finally{clearTimeout(t);}
 }
 Deno.serve(async(req:Request)=>{
- const h={'Content-Type':'application/json','Cache-Control':'private, no-store','Vary':'Origin','Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Access-Control-Allow-Methods':'POST,OPTIONS'};
+ const origin = req.headers.get('origin') || '';
+ const h = new Headers({'Content-Type':'application/json','Cache-Control':'private, no-store','Vary':'Origin','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Access-Control-Allow-Methods':'POST,OPTIONS'});
+ if (siteOrigins.has(origin)) h.set('Access-Control-Allow-Origin', origin);
  const json=(v:any,status=200)=>new Response(JSON.stringify(v),{status,headers:h});
- if(req.headers.get('origin')&&req.headers.get('origin')!==origin)return json({error:'Origin not allowed'},403);
+ if(origin&&!siteOrigins.has(origin))return json({error:'Origin not allowed'},403);
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:h});
  if(req.method!=='POST')return json({error:'POST required'},405);
  const auth=req.headers.get('authorization')||'';if(!auth.startsWith('Bearer '))return json({error:'Authentication required'},401);

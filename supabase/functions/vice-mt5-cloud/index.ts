@@ -10,7 +10,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 const PROVIDER = 'https://mt-provisioning-api-v1.agiliumtrade.agiliumtrade.ai';
 const CLIENT_REGION = (Deno.env.get('METAAPI_CLIENT_REGION') || 'new-york').toLowerCase();
 const REGIONS = new Set(['new-york','london']);
-const SITE_ORIGINS = new Set(['https://vice4x.netlify.app','http://localhost:8888','http://localhost:3000','http://127.0.0.1:5500']);
+const SITE_ORIGINS = new Set(['https://dashboard.vicecapital.org','https://vice4x.netlify.app','http://localhost:8888','http://localhost:3000','http://127.0.0.1:5500']);
 const TABLE = 'vice_mt5_cloud_accounts';
 const U = /^[-_a-zA-Z0-9. ]{2,160}$/;
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
