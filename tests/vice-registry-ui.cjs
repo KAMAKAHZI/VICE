@@ -30,6 +30,16 @@ test('Only authoritative access denial clears a session; network errors preserve
  await assert.rejects(c.checkMemberAccess(),/offline/);assert.equal(clears,0);
  mode='denied';assert.equal(await c.checkMemberAccess(),false);assert.equal(clears,1);assert.equal(signouts,1);
 });
+test('An explicit allocation denial clears an active dashboard and explains both required balances',async()=>{
+ const events=[];
+ const c=run(section('async function checkMemberAccess(', '// Refresh the active member'),{
+  APP_MODE:'LIVE',authEpoch:1,clearMemberSession(){events.push('clear')},toast(message){events.push(message)},
+  sb:{rpc:async()=>({data:{allowed:false,allocations_required:true}}),auth:{signOut:async({scope})=>events.push(scope)}}
+ });
+ assert.equal(await c.checkMemberAccess(),false);
+ assert.deepEqual(events.slice(0,2),['clear','local']);
+ assert.match(events[2],/VICE and V4X/);
+});
 test('Own distribution coalesces clicks and reuses the original request after uncertain response',async()=>{
  let resolve,calls=0,finished=0;const requests=[];
  const fields={holderTransferUnits:{value:'25'},holderTransferReason:{value:'Authorized synthetic transfer'},holderTransferProgram:{value:'VICE'}};

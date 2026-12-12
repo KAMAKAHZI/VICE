@@ -1,13 +1,13 @@
 /**
  * Read-only VICE OS production smoke acceptance.
- * Runs from GitHub's cloud runner against published Netlify origin.
+ * Runs from GitHub's cloud runner against the published dashboard origin.
  * Never obtains credentials, modifies records, makes trades, or charges provider accounts.
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { matchesPublishedAsset } from './vice-published-assets.mjs';
 
-const ORIGIN = (process.env.VICE_PRODUCTION_ORIGIN || 'https://vice4x.netlify.app').replace(/[/]+$/,'');
+const ORIGIN = (process.env.VICE_PRODUCTION_ORIGIN || 'https://dashboard.vicecapital.org').replace(/[/]+$/,'');
 const expected = JSON.parse(readFileSync('version.json','utf8')).version;
 const source = readFileSync('index.html','utf8');
 const publicAnonKey = source.match(/const SUPABASE_ANON_KEY = '([^']+)'/)?.[1] || '';
@@ -34,7 +34,7 @@ for(let i=1;i<=attempts;i++){
  } catch(e){record('version_attempt_'+i,'WAIT',e.message)}
  if(i!==attempts)await pause(delayMs);
 }
-if(!live)record('version','FAIL','Netlify does not publish GitHub version '+expected+' yet. Check Site → Deploys and production branch.');
+if(!live)record('version','FAIL','The dashboard does not serve GitHub version '+expected+' yet. Check the production deployment and its source commit.');
 async function route(path,label,check){
  try{
   const r=await request(path);const body=await r.text();

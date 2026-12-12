@@ -240,6 +240,40 @@ try{
   const enabled=await rpc(kahzi,'vice_set_personal_bot_enabled',[true]);assert.equal(enabled.enabled,true);assert.equal(enabled.broker_execution,false);
   assert.equal((await rpc(kahzi,'vice_set_personal_bot_enabled',[false])).enabled,false);
  });
+ await check('Holder dashboard access follows both balances without changing registry membership',async()=>{
+  const migration=fs.readFileSync('supabase/migrations/20261212000000_vice_holder_dashboard_access.sql','utf8');
+  await db.exec(migration);
+  await db.exec(migration);
+  const holder=id(20);
+  sessions.set(holder,randomUUID());
+  const access=()=>rpc(holder,'vice_member_access_status',[]);
+  const profile=()=>as(holder,()=>row('select id from public.profiles where id=$1',[holder]));
+  await db.query("insert into auth.users(id,email) values($1,'dual@example.test')",[holder]);
+  await db.query('insert into auth.sessions(id,user_id) values($1,$2)',[sessions.get(holder),holder]);
+  assert.equal((await access()).allowed,true,'Pre-profile users can redeem an invitation');
+  await db.query("insert into public.profiles(id,name,role) values($1,'Synthetic holder','HOLDER')",[holder]);
+  assert.equal((await access()).allowed,false,'A profile alone is insufficient');
+  await db.query("insert into public.holders(id,profile_id,user_id,status) values($1,$1,$1,'ACTIVE')",[holder]);
+  for(const [vice,v4x,eligible] of [[0,0,false],[1,0,false],[0,1,false],[1,null,false],[2,1,true],[0,1,false],[2,1,true]]){
+   await db.query('update public.holders set vice_units=$2,v4x_units=$3 where id=$1',[holder,vice,v4x]);
+   const status=await access();
+   assert.equal(status.allowed,eligible);
+   assert.equal(status.allocations_required,!eligible);
+   assert.equal(status.revoked,false);
+   assert.equal(status.suspended,false);
+   assert.equal(Boolean(await profile()),eligible,'Profile RLS agrees with membership RPC');
+  }
+  await db.query('update public.profiles set account_suspended=true where id=$1',[holder]);
+  assert.equal((await access()).allowed,false,'Both balances cannot override suspension');
+  await db.query('update public.profiles set account_suspended=false,account_revoked=true where id=$1',[holder]);
+  assert.equal((await access()).allowed,false,'Both balances cannot override revocation');
+  await db.query('update public.profiles set account_revoked=false where id=$1',[holder]);
+  await db.query('delete from auth.sessions where user_id=$1',[holder]);
+  assert.equal((await access()).allowed,false,'An expired session remains denied');
+  for(const staff of [ROOT,CFO]){
+   assert.equal((await rpc(staff,'vice_member_access_status',[])).allowed,true);
+  }
+ });
  console.log(JSON.stringify({suite:'registry-controls-postgresql',passed,failed:0,skipped:0}));
 }catch(e){console.error('FAIL after '+passed+' checks:',e.message,e.where||'');process.exitCode=1;}
 finally{await db.close();}

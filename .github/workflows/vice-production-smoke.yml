@@ -8,6 +8,7 @@ on:
       - 'guide.html'
       - 'verify.html'
       - 'netlify/**'
+      - 'server/dashboard.mjs'
       - 'tests/vice-production-smoke.mjs'
       - 'tests/vice-browser-smoke.cjs'
       - '.github/workflows/vice-production-smoke.yml'
@@ -20,12 +21,14 @@ jobs:
   public-production-acceptance:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      VICE_PRODUCTION_ORIGIN: ${{ vars.VICE_PRODUCTION_ORIGIN || 'https://dashboard.vicecapital.org' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
-      - name: Rebuild exact Netlify public artifacts for byte-level comparison
+      - name: Rebuild exact public artifacts for byte-level comparison
         env:
           COMMIT_REF: ${{ github.sha }}
           CONTEXT: production
@@ -44,7 +47,7 @@ jobs:
           node tests/vice-browser-smoke.cjs
           node tests/vice-pwa-layout.mjs
         env:
-          VICE_BROWSER_ORIGIN: https://vice4x.netlify.app
+          VICE_BROWSER_ORIGIN: ${{ env.VICE_PRODUCTION_ORIGIN }}
       - name: Publish truthful public production report (including failure)
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

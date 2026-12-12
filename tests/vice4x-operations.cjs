@@ -7,6 +7,23 @@ function operations(){
  const context={console,crypto:require('node:crypto').webcrypto,URL,Map,S,NAV,TABS:[],VIEWS:Object.fromEntries(['iru','treasury','portfolio','holders','external','vicebot'].map(k=>[k,noop])),window:{},document:{addEventListener:noop},isRegistryOperator:()=>S.profile.role!=='HOLDER',isOwner:()=>S.profile.role==='SUPER_ADMIN'};
  vm.createContext(context);vm.runInContext(ops,context);return context;
 }
+test('Pine Editor opens independently of private file delivery for the authorized founder',()=>{
+ const c=operations();
+ c.S.engine2={running:false};
+ c.queueMicrotask=()=>{}; // Leave the personal analysis request pending.
+ c.canExecuteBot=()=>false;
+ let panel='';
+ const view={
+  insertAdjacentHTML(){},
+  querySelector(){return {insertAdjacentHTML(position,markup){panel=markup;}};}
+ };
+ c.VIEWS.vicebot(view);
+ assert.doesNotMatch(panel,/tradingview\.com|v4x-source-list/);
+ c.canExecuteBot=()=>true;
+ c.VIEWS.vicebot(view);
+ assert.match(panel,/v4x-source-list/);
+ assert.ok(panel.includes('href="https://www.tradingview.com/pine/" target="_blank" rel="noopener noreferrer"'));
+});
 test('Estate actions match authoritative past-tense receipts',()=>{const c=vm.createContext({});vm.runInContext(html.match(/function estateExpectedStatus\(action\)\{[^\n]+/)[0],c);assert.equal(c.estateExpectedStatus('APPROVE'),'APPROVED');assert.equal(c.estateExpectedStatus('RESERVE'),'RESERVED');assert.equal(c.estateExpectedStatus('DISTRIBUTE'),'DISTRIBUTED');assert.equal(c.estateExpectedStatus('REVOKE'),'REVOKED');});
 test('Provider URLs reject script, credentials and non-HTTPS schemes',()=>{const c=operations(),url=c.window.Vice4xOperations.safeUrl;for(const bad of ['javascript:alert(1)','http://site.test','https://user:pass@site.test','data:text/html,test'])assert.equal(url(bad),null);assert.equal(url('https://www.inspirato.com/'),'https://www.inspirato.com/');});
 test('Reported portfolio excludes closed/foreign/invalid amounts and leaves original verification math intact',()=>{const c=operations();c.S.externalAccounts=[{balance:250,currency:'USD'},{balance:1000,currency:'EUR'},{balance:-3,currency:'USD'},{balance:'bad'},{balance:50,status:'CLOSED'}];assert.equal(c.window.Vice4xOperations.reportedExternalUsd(),250);assert.match(html,/function externalUsd\(\)[\s\S]*?if\(APP_MODE==='LIVE'\)return 0/);});

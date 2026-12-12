@@ -82,6 +82,7 @@ jobs:
         run: |
           node tests/vice-production-smoke.mjs
         env:
+          VICE_PRODUCTION_ORIGIN: https://vice4x.netlify.app
           VICE_SMOKE_ATTEMPTS: '5'
           VICE_SMOKE_DELAY_MS: '7000'
           VICE_MANUAL_DEPLOY: '1'
