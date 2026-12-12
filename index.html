@@ -2535,6 +2535,7 @@ async function completeAuthenticatedSetup(user,epoch=authEpoch){
     if(!current())return;
       if(redeemed.error) throw redeemed.error;
       sessionStorage.removeItem('pending_invite');
+      if(!(await checkMemberAccess(epoch)))return;
       const result=await sb.from('profiles').select('*').eq('id',user.id).single();
     if(!current())return;
       if(result.error)throw result.error;
@@ -2546,6 +2547,7 @@ async function completeAuthenticatedSetup(user,epoch=authEpoch){
     if(!prof){
       // A delayed profile provisioning transaction must not destroy a valid auth session.
       await new Promise(resolve=>setTimeout(resolve,900));
+      if(!current() || !(await checkMemberAccess(epoch)))return;
       const retry=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
     if(!current())return;
       if(retry.error) throw retry.error;
@@ -2827,10 +2829,12 @@ async function checkMemberAccess(epoch=authEpoch){
   // (no member UI/data), but preserve auth so transient provisioning or an
   // unclassified server response cannot cause repeated login/rate-limit loops.
   if(!data.revoked && !data.suspended){
-    throw new Error('Membership access was not authorized; your login session was preserved. Contact an administrator if this continues.');
+    if(data.allocations_required!==true)
+      throw new Error('Membership access was not authorized; your login session was preserved. Contact an administrator if this continues.');
   }
   const message=data.revoked?'Membership access has been revoked. Contact the Reserve administrator.':
-    'Account access is suspended. Contact an administrator.';
+    data.suspended?'Account access is suspended. Contact an administrator.':
+    'Dashboard access requires positive VICE and V4X balances. Contact an administrator.';
   clearMemberSession();
   try{await sb.auth.signOut({scope:'local'});}catch(e){console.warn('Restricted session cleanup:',e.message);}
   toast(message,'error');
