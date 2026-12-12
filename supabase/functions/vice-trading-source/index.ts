@@ -2,7 +2,7 @@
 // proprietary MQL/Pine sources never enter the public web root or public Git tree.
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4';
 import { release } from './release.ts';
-const siteOrigins = new Set(['https://dashboard.vicecapital.org', 'https://vice4x.netlify.app']);
+const siteOrigins = new Set(['https://dashboard.vicecapital.org', 'https://vice-capital-dashboard.kahzl.chatgpt.site', 'https://vice4x.netlify.app']);
 const headers=(origin:string)=>({'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Vary':'Origin',
  ...(siteOrigins.has(origin)?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Expose-Headers':'Content-Disposition, X-Content-SHA256'}:{})});
 export async function authorizeSource(client:any){

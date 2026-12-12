@@ -14,7 +14,7 @@ for (const name of ['vice-institutional', 'vice-mt5-cloud', 'vice-trading-source
     const request = (origin, method) => handler(new Request('https://project.example.test/', {
       method, headers: {Origin: origin},
     }));
-    for (const origin of ['https://dashboard.vicecapital.org', 'https://vice4x.netlify.app']) {
+    for (const origin of ['https://dashboard.vicecapital.org', 'https://vice-capital-dashboard.kahzl.chatgpt.site', 'https://vice4x.netlify.app']) {
       const preflight = await request(origin, 'OPTIONS');
       assert.equal(preflight.status, 204);
       assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), origin);

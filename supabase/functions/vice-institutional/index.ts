@@ -1,7 +1,7 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.49.4';
 import './core.js';
 const core=(globalThis as any).ViceInstitutionalCore;
-const siteOrigins = new Set(['https://dashboard.vicecapital.org', 'https://vice4x.netlify.app']);
+const siteOrigins = new Set(['https://dashboard.vicecapital.org', 'https://vice-capital-dashboard.kahzl.chatgpt.site', 'https://vice4x.netlify.app']);
 async function remote(url:string,options:any){
  const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
  try{const r=await fetch(url,{...options,signal:c.signal});if(!r.ok)throw Error(r.status===429?'Provider rate limit; retry later':'Provider request failed (HTTP '+r.status+')');return await r.json();}finally{clearTimeout(t);}
